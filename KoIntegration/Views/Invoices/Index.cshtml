@@ -1,0 +1,377 @@
+﻿﻿@{
+    ViewBag.Title = "Invoices";
+}
+
+<h2>Invoices</h2>
+
+<!-- Enhanced: Added invoice form section with better styling -->
+<div class="row" data-bind="with: Manager">
+    <!-- Enhanced: Added action buttons with icons -->
+    <div class="col-12 mb-3">
+        <button class="btn btn-primary me-2" data-bind="click: $root.FetchList">
+            <i class="fas fa-sync-alt"></i> Load Invoices
+        </button>
+        <button class="btn btn-info" data-bind="click: $root.Clear">
+            <i class="fas fa-broom"></i> Clear
+        </button>
+    </div>
+
+    <!-- Enhanced: Improved form layout with sections -->
+    <div class="mt-3" data-bind="with: Model">
+        <div class="row">
+            <div class="col-md-6">
+                <h5>Invoice Details</h5>
+                <div class="input-group mb-3">
+                    <span class="input-group-text">Invoice Type</span>
+                    <select class="form-select" data-bind="value: invoiceType">
+                        <option value="1">Sales</option>
+                        <option value="2">Purchase</option>
+                    </select>
+                </div>
+
+                <div class="input-group mb-3">
+                    <span class="input-group-text">Store ID</span>
+                    <input type="text" class="form-control" placeholder="Store ID" data-bind="value: storeId">
+                </div>
+
+                <div class="input-group mb-3">
+                    <span class="input-group-text">Currency</span>
+                    <input type="text" class="form-control" placeholder="Currency" data-bind="value: currency">
+                </div>
+                
+                <div class="input-group mb-3">
+                    <span class="input-group-text">Customer ID</span>
+                    <input type="text" class="form-control" placeholder="Customer ID" data-bind="value: customerId">
+                </div>
+
+                <div class="input-group mb-3">
+                    <span class="input-group-text">Due Date</span>
+                    <input type="date" class="form-control" data-bind="value: dueDate">
+                </div>
+
+                <div class="input-group mb-3">
+                    <span class="input-group-text">Payment Terms</span>
+                    <input type="text" class="form-control" placeholder="Payment Terms" data-bind="value: paymentTerms">
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <!-- Enhanced: Invoice Lines Section -->
+                <h5>Invoice Lines</h5>
+                <div data-bind="foreach: lines">
+                    <div class="card mb-2">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="input-group mb-2">
+                                        <span class="input-group-text">Product ID</span>
+                                        <input type="text" class="form-control" placeholder="Product ID" data-bind="value: productId">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="input-group mb-2">
+                                        <span class="input-group-text">Description</span>
+                                        <input type="text" class="form-control" placeholder="Description" data-bind="value: description">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group mb-2">
+                                        <span class="input-group-text">Quantity</span>
+                                        <input type="number" step="0.01" class="form-control" placeholder="Quantity" data-bind="value: quantity">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group mb-2">
+                                        <span class="input-group-text">Unit Price</span>
+                                        <input type="number" step="0.01" class="form-control" placeholder="Unit Price" data-bind="value: unitPrice">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group mb-2">
+                                        <span class="input-group-text">Discount</span>
+                                        <input type="number" step="0.01" class="form-control" placeholder="Discount" data-bind="value: discount">
+                                    </div>
+                                </div>
+                                <div class="col-md-12">
+                                    <!-- Fixed: Corrected binding context for removeLine function -->
+                                    <button class="btn btn-danger btn-sm" data-bind="click: $parent.removeLine">
+                                        <i class="fas fa-trash"></i> Remove Line
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Fixed: Corrected binding context for addLine function -->
+                <button class="btn btn-secondary mb-3" data-bind="click: $parent.addLine">
+                    <i class="fas fa-plus"></i> Add Invoice Line
+                </button>
+            </div>
+        </div>
+
+        <!-- Enhanced: Status Selection -->
+        <div class="mt-3">
+            <div class="input-group mb-3">
+                <span class="input-group-text">Status</span>
+                <select class="form-select" data-bind="value: status">
+                    <option value="1">Draft</option>
+                    <option value="2">Pending</option>
+                    <option value="3">Paid</option>
+                    <option value="4">Overdue</option>
+                    <option value="5">Cancelled</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Enhanced: Save Button with Icon -->
+        <button class="btn btn-success" data-bind="click: $parents[1].Save">
+            <i class="fas fa-save"></i> 
+            <span data-bind="text: $parents[1].CurrentItem() ? 'Update Invoice' : 'Create Invoice'"></span>
+        </button>
+    </div>
+</div>
+
+<!-- Enhanced: Improved table styling with totals -->
+<table class="table table-bordered table-primary mt-4">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>ID</th>
+            <th>Type</th>
+            <th>Store</th>
+            <th>Currency</th>
+            <th>Created At</th>
+            <th>Subtotal</th>
+            <th>Tax</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody data-bind="foreach: List">
+        <tr>
+            <td data-bind="text: $index() + 1"></td>
+            <td data-bind="text: id"></td>
+            <td data-bind="text: invoiceType() == 1 ? 'Sales' : 'Purchase'"></td>
+            <td data-bind="text: storeId"></td>
+            <td data-bind="text: currency"></td>
+            <td data-bind="text: new Date(createdAt()).toLocaleDateString()"></td>
+            <td data-bind="text: subtotal"></td>
+            <td data-bind="text: tax"></td>
+            <td data-bind="text: total"></td>
+            <!-- Fixed: Corrected binding context for getStatusText function -->
+            <td data-bind="text: $parent.getStatusText(status())"></td>
+            <td>
+                <button class="btn btn-info me-2" data-bind="click: function () { $parent.Update($data) }">
+                    <i class="fas fa-edit"></i> Edit
+                </button>
+                <button class="btn btn-danger" data-bind="click: function () { $parent.Remove($data) }">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+@section scripts{
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script>
+        function ModelHandler(jsModel) {
+            var self = this;
+            self.jsModel = jsModel;
+            self.Model = ko.observable(ko.viewmodel.fromModel(self.jsModel));
+            
+            // Enhanced: Added line management functions
+            self.addLine = function () {
+                var lines = self.Model().lines;
+                lines.push(ko.viewmodel.fromModel({
+                    productId: "",
+                    description: "",
+                    quantity: 1,
+                    unitPrice: 0,
+                    discount: 0
+                }));
+            };
+            
+            self.removeLine = function (line) {
+                var lines = self.Model().lines;
+                if (lines().length > 1) {
+                    lines.remove(line);
+                } else {
+                    alert("An invoice must have at least one line.");
+                }
+            };
+            
+            self.Clear = function () {
+                self.Model(ko.viewmodel.fromModel(self.jsModel));
+            }
+        }
+
+        function InvoiceController() {
+            var self = this;
+            var baseUrl = 'https://localhost:7071/api/Invoices';
+
+            self.List = ko.observableArray([]);
+            self.CurrentItem = ko.observable(null);
+
+            self.jsModel = {
+                id: "",
+                invoiceType: 1,
+                storeId: "",
+                currency: "USD",
+                customerId: "",
+                dueDate: "",
+                supplierId: "",
+                paymentTerms: "",
+                lines: [
+                    {
+                        productId: "",
+                        description: "",
+                        quantity: 1,
+                        unitPrice: 0,
+                        discount: 0
+                    }
+                ],
+                status: 1
+            };
+            self.Manager = new ModelHandler(self.jsModel);
+
+            // Enhanced: Improved JSON parsing with better error handling
+            function toJson(data) {
+                try { 
+                    return (typeof data === 'string') ? JSON.parse(data) : data; 
+                } catch (e) { 
+                    console.error("JSON parsing error:", e);
+                    return null; 
+                }
+            }
+
+            // Enhanced: Added status text mapping for better UX
+            self.getStatusText = function(status) {
+                var statusMap = {
+                    1: "Draft",
+                    2: "Pending",
+                    3: "Paid",
+                    4: "Overdue",
+                    5: "Cancelled"
+                };
+                return statusMap[status] || "Unknown";
+            };
+
+            self.FetchList = function () {
+                $.ajax({
+                    url: baseUrl,
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' } // Enhanced: Changed to application/json
+                }).done(function (data) {
+                    var parsed = toJson(data);
+                    if (!parsed) return;
+                    // Enhanced: Added sorting by creation date (newest first)
+                    parsed.sort(function(a, b) {
+                        return new Date(b.createdAt) - new Date(a.createdAt);
+                    });
+                    self.List(parsed.map(function (item) { 
+                        return ko.viewmodel.fromModel(item); 
+                    }));
+                }).fail(function (xhr) {
+                    console.error('GET /Invoices failed', xhr);
+                    alert("Failed to load invoices. Check console for details.");
+                });
+            };
+
+            self.Clear = function () {
+                self.CurrentItem(null);
+                self.Manager.Clear();
+            };
+
+            self.Save = function () {
+                var payload = ko.toJS(self.Manager.Model());
+                
+                // Enhanced: Ensure numeric fields are properly formatted
+                payload.invoiceType = Number(payload.invoiceType || 1);
+                payload.lines = payload.lines.map(function(line) {
+                    return {
+                        productId: line.productId,
+                        description: line.description,
+                        quantity: Number(line.quantity || 0),
+                        unitPrice: Number(line.unitPrice || 0),
+                        discount: Number(line.discount || 0)
+                    };
+                });
+                payload.status = Number(payload.status || 1);
+
+                // Enhanced: Validate required fields
+                if (!payload.storeId) {
+                    alert("Store ID is required");
+                    return;
+                }
+
+                if (self.CurrentItem()) {
+                    // Update existing invoice
+                    var id = self.CurrentItem().id();
+                    $.ajax({
+                        url: baseUrl + '/' + encodeURIComponent(id),
+                        method: 'PUT',
+                        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                        data: JSON.stringify(payload)
+                    }).done(function () {
+                        ko.viewmodel.updateFromModel(self.CurrentItem(), Object.assign({ id: id }, payload));
+                        self.Clear();
+                    }).fail(function (xhr) {
+                        console.error('PUT /Invoices/{id} failed', xhr);
+                        alert("Failed to update invoice. Check console for details.");
+                    });
+                } else {
+                    // Create new invoice
+                    $.ajax({
+                        url: baseUrl,
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                        data: JSON.stringify(payload)
+                    }).done(function (data) {
+                        var created = toJson(data) || payload;
+                        self.List.unshift(ko.viewmodel.fromModel(created)); // Enhanced: Add to top of list
+                        self.Clear();
+                    }).fail(function (xhr) {
+                        console.error('POST /Invoices failed', xhr);
+                        alert("Failed to create invoice. Check console for details.");
+                    });
+                }
+            };
+
+            self.Update = function (item) {
+                // Fixed: Ensure all properties are properly mapped when updating
+                var itemData = ko.toJS(item);
+                var clone = ko.viewmodel.fromModel(Object.assign({}, self.jsModel, itemData));
+                self.Manager.Model(clone);
+                self.CurrentItem(item);
+            };
+
+            self.Remove = function (item) {
+                if (!confirm("Are you sure you want to delete this invoice?")) {
+                    return;
+                }
+                
+                var id = item.id();
+                $.ajax({
+                    url: baseUrl + '/' + encodeURIComponent(id),
+                    method: 'DELETE',
+                    headers: { 'Accept': 'application/json' }
+                }).done(function () {
+                    self.List.remove(item);
+                }).fail(function (xhr) {
+                    console.error('DELETE /Invoices/{id} failed', xhr);
+                    alert("Failed to delete invoice. Check console for details.");
+                });
+            };
+        }
+
+        $(document).ready(function () {
+            var controller = new InvoiceController();
+            ko.applyBindings(controller, document.getElementById("dvContent"));
+            // Optionally auto-load on page open:
+            // controller.FetchList();
+        });
+    </script>
+}

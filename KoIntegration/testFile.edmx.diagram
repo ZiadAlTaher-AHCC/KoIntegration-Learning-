@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="7dd04c86ef264abca6abf6a055786890" Name="Diagram1">
+        <EntityTypeShape EntityType="RetailDBModel.InvoiceLine" Width="1.5" PointX="8.25" PointY="4.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="RetailDBModel.Product" Width="1.5" PointX="6" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="RetailDBModel.PurchaseInvoice" Width="1.5" PointX="3" PointY="4.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="RetailDBModel.SalesInvoice" Width="1.5" PointX="6" PointY="4.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="RetailDBModel.Store" Width="1.5" PointX="0.75" PointY="1" IsExpanded="true" />
+        <EntityTypeShape EntityType="RetailDBModel.User" Width="1.5" PointX="0.75" PointY="5" IsExpanded="true" />
+        <AssociationConnector Association="RetailDBModel.FK__InvoiceLi__Produ__3D5E1FD2" ManuallyRouted="false" />
+        <AssociationConnector Association="RetailDBModel.FK_InvoiceLines_PurchaseInvoices" ManuallyRouted="false" />
+        <AssociationConnector Association="RetailDBModel.FK_InvoiceLines_SalesInvoices" ManuallyRouted="false" />
+        <AssociationConnector Association="RetailDBModel.FK__PurchaseI__Store__37A5467C" ManuallyRouted="false" />
+        <AssociationConnector Association="RetailDBModel.FK__PurchaseI__Suppl__38996AB5" ManuallyRouted="false" />
+        <AssociationConnector Association="RetailDBModel.FK__SalesInvo__Custo__32E0915F" ManuallyRouted="false" />
+        <AssociationConnector Association="RetailDBModel.FK__SalesInvo__Store__31EC6D26" ManuallyRouted="false" />
+        <EntityTypeShape EntityType="RetailDBModel.Table_1" Width="1.5" PointX="10.75" PointY="1.625" />
+        <EntityTypeShape EntityType="RetailDBModel.Unit" Width="1.5" PointX="10.75" PointY="5.25" />
+        <AssociationConnector Association="RetailDBModel.FK_Units_Products" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

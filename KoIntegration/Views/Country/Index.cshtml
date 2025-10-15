@@ -1,0 +1,129 @@
+﻿
+@{
+    ViewBag.Title = "Country";
+}
+
+<h2>Country</h2>
+
+<div class="row" data-bind="with: Manager">
+    <button class="btn btn-info" data-bind="click: $root.Clear">Clear</button>
+
+    <div data-bind="with: Model">
+
+        <input type="hidden" class="form-control" placeholder="Id" data-bind="value: Id">
+
+        <div class="input-group mb-3">
+            <span class="input-group-text">Name</span>
+            <input type="text" class="form-control" placeholder="Name" data-bind="value: Name">
+        </div>
+
+        <div class="input-group mb-3">
+            <span class="input-group-text">Name Ar</span>
+            <input type="text" class="form-control" placeholder="Name Ar" data-bind="value: NameAr">
+        </div>
+
+        <button class="btn btn-success" data-bind="click: $parents[1].Save">Save</button>
+    </div>
+</div>
+
+
+<table class="table table-bordered table-primary">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Id</th>
+            <th>Name</th>
+            <th>Name Ar</th>
+            <th>Change NameAr</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody data-bind="foreach: List">
+        <tr>
+            <td data-bind="text: $index()"></td>
+            <td data-bind="text: Id"></td>
+            <td data-bind="text: Name"></td>
+            <td data-bind="text: NameAr"></td>
+            <td>
+                <input data-bind="value: NameAr" />
+            </td>
+            <td>
+                <button accesskey="" class="btn btn-danger" data-bind="click: function () { $parent.Remove($data) }">Delete</button>
+                <button accesskey="" class="btn btn-info" data-bind="click: function () { $parent.Update($data) }">Update</button>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+
+
+@section scripts{
+    <script>
+        function ModelHandler(jsModel) {
+            var self = this;
+            self.jsModel = jsModel;
+            self.Model = ko.observable(ko.viewmodel.fromModel(self.jsModel)); // make it observable to listen to changes in html
+            //self.Clear = function () {
+            //    self.Model(ko.viewmodel.fromModel(self.jsModel)); //update the model using observable way
+            //}
+        }
+
+        function Controller() {
+            var self = this;
+            var id = 0;
+            self.List = ko.observableArray([]);
+            self.jsModel = {
+                Id: 0,
+                Name: "",
+                NameAr: "",
+                CityList: []
+            };
+            self.Manager = new ModelHandler(self.jsModel);
+
+            //self.List.push({
+            //    Name: ko.observable("C2"),
+            //    NameAr: ko.observable("C2")
+            //});
+
+            self.CurrentItem = ko.observable(null); // implement observable variable to store the current item for editing 
+
+            self.Clear = function () {
+                self.CurrentItem(null);//set to null again 
+                self.Manager.Model(ko.viewmodel.fromModel(self.jsModel)); //update the model using observable way
+            }
+            self.Save = function () {
+                if (self.CurrentItem()) //check if current item is set to an object to apply editing 
+                {
+                    ko.viewmodel.updateFromModel(self.CurrentItem(), ko.toJS(self.Manager.Model()));// replace or update the old one with the new object 
+                    self.CurrentItem(null);//set to null again 
+                    self.Clear(); 
+                } else {
+                    // add new item
+                    id++;
+                    self.Manager.Model().Id(id);
+                    var obj = ko.toJS(self.Manager.Model());
+                    self.List.push(ko.viewmodel.fromModel(obj));
+                    self.Clear();
+                }
+            }
+
+            self.Remove = function (item) {
+                console.log(item);
+                self.List.remove(item);
+            }
+            self.Update = function (item) {
+                // clone the selected item 
+                var clone = ko.viewmodel.fromModel(ko.toJS(item));
+                self.Manager.Model(clone);
+                self.CurrentItem(item);
+            }
+
+        }
+        $(document).ready(function () {
+            var controller = new Controller();
+            ko.applyBindings(controller, document.getElementById("dvContent"));
+            //controller.Click();
+        });
+    </script>
+}

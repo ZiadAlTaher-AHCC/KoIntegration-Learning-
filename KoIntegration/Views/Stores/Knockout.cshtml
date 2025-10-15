@@ -1,0 +1,223 @@
+@{
+    ViewBag.Title = "Stores - Knockout";
+}
+
+<h2>Stores</h2>
+
+<div class="row" data-bind="with: Manager">
+    <button class="btn btn-primary me-2" data-bind="click: $root.FetchList">Load Stores</button>
+    <button class="btn btn-info" data-bind="click: $root.Clear">Clear</button>
+
+    <div class="mt-3" data-bind="with: Model">
+        <div class="input-group mb-3">
+            <span class="input-group-text">Name</span>
+            <input type="text" class="form-control" placeholder="Name" data-bind="value: Name">
+        </div>
+
+        <div class="input-group mb-3">
+            <span class="input-group-text">Address</span>
+            <input type="text" class="form-control" placeholder="Address" data-bind="value: Address">
+        </div>
+
+        <div class="input-group mb-3">
+            <span class="input-group-text">Currency</span>
+            <input type="text" class="form-control" placeholder="Currency" data-bind="value: Currency">
+        </div>
+
+        <div class="input-group mb-3">
+            <span class="input-group-text">Created At</span>
+            <input type="date" class="form-control" placeholder="Created At" data-bind="value: CreatedAt">
+        </div>
+
+        <button class="btn btn-success" data-bind="click: $parents[1].Save">
+            <span data-bind="text: $parents[1].CurrentItem() ? 'Update' : 'Add'"></span>
+        </button>
+    </div>
+</div>
+
+<table class="table table-bordered table-primary mt-4">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Id</th>
+            <th>Name</th>
+            <th>Address</th>
+            <th>Currency</th>
+            <th>Created At</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody data-bind="foreach: List">
+        <tr>
+            <td data-bind="text: $index()"></td>
+            <td data-bind="text: Id"></td>
+            <td data-bind="text: Name"></td>
+            <td data-bind="text: Address"></td>
+            <td data-bind="text: Currency"></td>
+            <td data-bind="text: CreatedAt"></td>
+            <td>
+                <button class="btn btn-info me-2" data-bind="click: function () { $parent.Update($data) }">Update</button>
+                <button class="btn btn-danger" data-bind="click: function () { $parent.Remove($data) }">Delete</button>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+@section scripts{
+    <script>
+        function ModelHandler(jsModel) {
+            var self = this;
+            self.jsModel = jsModel;
+            self.Model = ko.observable(ko.viewmodel.fromModel(self.jsModel));
+            self.Clear = function () {
+                self.Model(ko.viewmodel.fromModel(self.jsModel));
+            }
+        }
+
+        function Controller() {
+            var self = this;
+            // Updated to use MVC controller actions
+            var baseUrl = '/Stores';
+
+            self.List = ko.observableArray([]);
+            self.CurrentItem = ko.observable(null);
+
+            self.jsModel = {
+                Id: "",
+                Name: "",
+                Address: "",
+                Currency: "",
+                CreatedAt: ""
+            };
+            self.Manager = new ModelHandler(self.jsModel);
+
+            function toJson(data) {
+                try { return (typeof data === 'string') ? JSON.parse(data) : data; } catch (e) { return null; }
+            }
+
+self.FetchList = function () {
+    $.ajax({
+        url: baseUrl + '/GetStores',
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+    }).done(function (data) {
+        console.log('GET /GetStores');
+        console.log(data);
+        var parsed;
+
+        try {
+            parsed = typeof data === "string" ? JSON.parse(data) : data;
+            console.log('Parsed data:', parsed);
+        } catch (e) {
+            console.error("❌ Failed to parse JSON response:", e);
+            return;
+        }
+
+        if (!parsed) return;
+        // self.List(parsed.map(function (item) {
+        //     console.log('item:', item);
+        //     return ko.viewmodel.fromModel(item);
+        // }));
+        console.log('List:', self.List());
+
+        self.List(parsed.map(function (item) {
+            return ko.viewmodel.fromModel(item);
+        }));
+        console.log('List:', self.List());
+
+
+    }).fail(function (xhr, status, error) {
+        console.group(' GET /GetStores failed');
+        console.error('Status:', status);
+        console.error('HTTP Status Code:', xhr.status);
+        console.error('Error:', error);
+        console.error('Response Text:', xhr.responseText);
+        console.error('Response Headers:', xhr.getAllResponseHeaders());
+        console.groupEnd();
+        alert('حدث خطأ أثناء تحميل المتاجر. الرجاء المحاولة لاحقًا.');
+    });
+};
+            self.Clear = function () {
+                self.CurrentItem(null);
+                self.Manager.Clear();
+            };
+
+            self.Save = function () {
+                var payload = ko.toJS(self.Manager.Model());
+                // Ensure date field is properly formatted
+                if (payload.CreatedAt) {
+                    payload.CreatedAt = new Date(payload.CreatedAt).toISOString().split('T')[0];
+                }
+
+                if (self.CurrentItem()) {
+                    // Update existing store
+                    $.ajax({
+                        url: baseUrl + '/UpdateStore',
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                        data: JSON.stringify(payload)
+                    }).done(function (result) {
+                        if (result.success) {
+                            ko.viewmodel.updateFromModel(self.CurrentItem(), Object.assign({ Id: payload.Id }, payload));
+                            self.Clear();
+                        } else {
+                            console.error('Update failed', result);
+                        }
+                    }).fail(function (xhr) {
+                        console.error('PUT /stores/{Id} failed', xhr);
+                    });
+                } else {
+                    // Create new store
+                    $.ajax({
+                        url: baseUrl + '/CreateStore',
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                        data: JSON.stringify(payload)
+                    }).done(function (result) {
+                        if (result.success) {
+                            var created = result.data || payload;
+                            self.List.push(ko.viewmodel.fromModel(created));
+                            self.Clear();
+                        } else {
+                            console.error('Create failed', result);
+                        }
+                    }).fail(function (xhr) {
+                        console.error('POST /stores failed', xhr);
+                    });
+                }
+            };
+
+            self.Update = function (item) {
+                var clone = ko.viewmodel.fromModel(ko.toJS(item));
+                self.Manager.Model(clone);
+                self.CurrentItem(item);
+            };
+
+            self.Remove = function (item) {
+                var Id = item.Id();
+                $.ajax({
+                    url: baseUrl + '/DeleteStore',
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' },
+                    data: JSON.stringify({ Id: Id }),
+                    contentType: 'application/json'
+                }).done(function (result) {
+                    if (result.success) {
+                        self.List.remove(item);
+                    } else {
+                        console.error('DELETE /stores/{Id} failed', result);
+                    }
+                }).fail(function (xhr) {
+                    console.error('DELETE /stores/{Id} failed', xhr);
+                });
+            };
+        }
+
+        $(document).ready(function () {
+            var controller = new Controller();
+            ko.applyBindings(controller, document.getElementById("dvContent"));
+            // Optionally auto-load on page open:
+            // controller.FetchList();
+        });
+    </script>
+}

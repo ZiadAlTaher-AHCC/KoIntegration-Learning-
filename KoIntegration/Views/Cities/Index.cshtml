@@ -1,0 +1,192 @@
+﻿
+@{
+    ViewBag.Title = "Cities";
+}
+
+<h2>Cities</h2>
+
+<div class="row" data-bind="with: Manager">
+    <button class="btn btn-info" data-bind="click: $root.Clear">Clear</button>
+
+    <div data-bind="with: Model">
+        <input type="hidden" class="form-control" placeholder="Id" data-bind="value: Id">
+
+        <div class="input-group mb-3">
+            <span class="input-group-text">Name</span>
+            <input type="text" class="form-control" placeholder="Name" data-bind="value: Name">
+        </div>
+
+        <div class="input-group mb-3">
+            <span class="input-group-text">Postal Code</span>
+            <input type="text" class="form-control" placeholder="Postal Code" data-bind="value: PostalCode">
+        </div>
+
+        <div class="input-group mb-3">
+            <span class="input-group-text">Country</span>
+            <select class="form-select"
+                    data-bind="options: $parents[1].Countries,
+                               optionsText: 'Name',
+                               optionsValue: 'Id',
+                               optionsCaption: 'Select a country',
+                               value: CountryId"></select>
+            <button type="button"
+                    class="btn btn-secondary ms-2"
+                    data-bs-toggle="modal"
+                    data-bs-target="#countryModal">
+                Add Country
+            </button>
+        </div>
+
+        <button class="btn btn-success" data-bind="click: $parents[1].Save">Save</button>
+    </div>
+</div>
+
+<table class="table table-bordered table-primary mt-3">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Id</th>
+            <th>Name</th>
+            <th>Country</th>
+            <th>Postal Code</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody data-bind="foreach: List">
+        <tr>
+            <td data-bind="text: $index()"></td>
+            <td data-bind="text: Id"></td>
+            <td data-bind="text: Name"></td>
+            <td data-bind="text: $root.countryName(CountryId())"></td>
+            <td data-bind="text: PostalCode"></td>
+            <td>
+                <button class="btn btn-danger" data-bind="click: function () { $parent.Remove($data) }">Delete</button>
+                <button class="btn btn-info" data-bind="click: function () { $parent.Update($data) }">Update</button>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- Country Modal -->
+<div class="modal fade" id="countryModal" tabindex="-1" aria-labelledby="countryModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="countryModalLabel">Add Country</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" data-bind="with: CountryForm">
+                <div class="input-group mb-3">
+                    <span class="input-group-text">Country Name</span>
+                    <input type="text" class="form-control" placeholder="Country Name" data-bind="value: Name">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button class="btn btn-primary" data-bind="click: AddCountry">Save Country</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts{
+    <script>
+        function ModelHandler(jsModel) {
+            var self = this;
+            self.jsModel = jsModel;
+            self.Model = ko.observable(ko.viewmodel.fromModel(self.jsModel));
+            self.Clear = function () {
+                self.Model(ko.viewmodel.fromModel(self.jsModel));
+            }
+        }
+
+        function Controller() {
+            var self = this;
+            var cityIdSeed = 0;
+            var countryIdSeed = 3; // continue after initial fake items
+
+            self.List = ko.observableArray([]);
+
+            // Fake countries list for demo/testing
+            self.Countries = ko.observableArray([
+                { Id: 1, Name: "Egypt" },
+                { Id: 2, Name: "Jordan" },
+                { Id: 3, Name: "Saudi Arabia" }
+            ]);
+
+            // Helper: get country name by id
+            self.countryName = function (id) {
+                var match = ko.utils.arrayFirst(self.Countries(), function (c) { return c.Id === id; });
+                return match ? match.Name : "";
+            };
+
+            // City form model
+            self.jsModel = {
+                Id: 0,
+                Name: "",
+                CountryId: 0,
+                PostalCode: ""
+            };
+            self.Manager = new ModelHandler(self.jsModel);
+
+            // Track current item for edit mode
+            self.CurrentItem = ko.observable(null);
+
+            self.Clear = function () {
+                self.CurrentItem(null);
+                self.Manager.Clear();
+            };
+
+            self.Save = function () {
+                if (self.CurrentItem()) {
+                    // Update existing city
+                    ko.viewmodel.updateFromModel(self.CurrentItem(), ko.toJS(self.Manager.Model()));
+                    self.CurrentItem(null);
+                    self.Clear();
+                } else {
+                    // Add new city
+                    cityIdSeed++;
+                    self.Manager.Model().Id(cityIdSeed);
+                    var obj = ko.toJS(self.Manager.Model());
+                    self.List.push(ko.viewmodel.fromModel(obj));
+                    self.Clear();
+                }
+            };
+
+            self.Remove = function (item) {
+                self.List.remove(item);
+            };
+
+            self.Update = function (item) {
+                var clone = ko.viewmodel.fromModel(ko.toJS(item));
+                self.Manager.Model(clone);
+                self.CurrentItem(item);
+            };
+
+            // Country modal form
+            self.CountryForm = {
+                Name: ko.observable("")
+            };
+
+            self.AddCountry = function () {
+                var name = self.CountryForm.Name().trim();
+                if (!name) return;
+
+                countryIdSeed++;
+                self.Countries.push({ Id: countryIdSeed, Name: name });
+
+                // Reset and close modal
+                self.CountryForm.Name("");
+                var modalEl = document.getElementById('countryModal');
+                var modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                modal.hide();
+            };
+        }
+
+        $(document).ready(function () {
+            var controller = new Controller();
+            ko.applyBindings(controller, document.getElementById("dvContent"));
+        });
+    </script>
+}
+
